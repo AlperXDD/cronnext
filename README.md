@@ -1,5 +1,11 @@
 # cronnext
 
+[![CI](https://github.com/AlperXDD/cronnext/actions/workflows/ci.yml/badge.svg)](https://github.com/AlperXDD/cronnext/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB?logo=python&logoColor=white)
+![Dependencies](https://img.shields.io/badge/dependencies-0-success)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
 "When does this cron job actually run?" — `cronnext` answers that. It parses standard 5-field
 cron expressions, explains them in plain English and lists the next run times. No dependencies.
 
@@ -40,9 +46,9 @@ from datetime import datetime
 from cronnext import Cron, next_runs, matches, describe
 
 cron = Cron.parse("*/15 9-17 * * mon-fri")
-describe(cron)                       # 'Every 15 minutes ... on Monday through Friday'
+describe(cron)  # 'Every 15 minutes ... on Monday through Friday'
 list(next_runs(cron, datetime.now(), 4))
-matches(cron, datetime(2026, 12, 10, 9, 45))   # True
+matches(cron, datetime(2026, 12, 10, 9, 45))  # True
 ```
 
 Timezone-aware start times keep their `tzinfo`; times are computed on the wall clock.
