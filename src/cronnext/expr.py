@@ -4,8 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-MONTHS = {n: i for i, n in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), start=1)}
-WEEKDAYS = {n: i for i, n in enumerate("sun mon tue wed thu fri sat".split())}
+MONTHS = {
+    n: i
+    for i, n in enumerate(
+        ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], start=1
+    )
+}
+WEEKDAYS = {n: i for i, n in enumerate(["sun", "mon", "tue", "wed", "thu", "fri", "sat"])}
 
 MACROS = {
     "@yearly": "0 0 1 1 *",
@@ -87,7 +92,7 @@ class Cron:
     weekday_restricted: bool  # day-of-week field was not '*'
 
     @classmethod
-    def parse(cls, text: str) -> "Cron":
+    def parse(cls, text: str) -> Cron:
         source = text.strip()
         expanded = MACROS.get(source.lower(), source)
         parts = expanded.split()
@@ -96,7 +101,12 @@ class Cron:
         m, h, dom, mon, dow = (parse_field(p, s) for p, s in zip(parts, FIELDS))
         dow = frozenset(d % 7 for d in dow)
         return cls(
-            source, m, h, dom, mon, dow,
+            source,
+            m,
+            h,
+            dom,
+            mon,
+            dow,
             day_restricted=not parts[2].startswith("*"),
             weekday_restricted=not parts[4].startswith("*"),
         )

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Sequence
 from datetime import datetime
-from typing import Sequence, TextIO
+from typing import TextIO
 
 from . import __version__
 from .describe import describe
@@ -15,7 +16,9 @@ from .schedule import next_runs
 
 def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
     out = out or sys.stdout
-    p = argparse.ArgumentParser(prog="cronnext", description="Explain a cron expression and list its next run times.")
+    p = argparse.ArgumentParser(
+        prog="cronnext", description="Explain a cron expression and list its next run times."
+    )
     p.add_argument("expression", help='e.g. "*/15 9-17 * * mon-fri" or @daily')
     p.add_argument("-n", "--count", type=int, default=5, help="how many run times to show (default: 5)")
     p.add_argument("--from", dest="start", help="start time, ISO format (default: now)")

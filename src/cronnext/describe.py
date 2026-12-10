@@ -4,8 +4,21 @@ from __future__ import annotations
 
 from .expr import Cron
 
-_MONTH_NAMES = "January February March April May June July August September October November December".split()
-_DAY_NAMES = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split()
+_MONTH_NAMES = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+]
+_DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
 
 def _join(items: list[str]) -> str:
@@ -61,7 +74,9 @@ def describe(cron: Cron) -> str:
         (m,) = mins
         time = f"at minute {m} every {s} hours"
     else:
-        time = f"at minutes {_join([str(x) for x in sorted(mins)])} past hours {_join([str(h) for h in sorted(hours)])}"
+        minute_list = _join([str(x) for x in sorted(mins)])
+        hour_list = _join([str(h) for h in sorted(hours)])
+        time = f"at minutes {minute_list} past hours {hour_list}"
 
     day_parts = []
     if cron.day_restricted:
