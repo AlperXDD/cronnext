@@ -1,0 +1,60 @@
+# cronnext
+
+"When does this cron job actually run?" — `cronnext` answers that. It parses standard 5-field
+cron expressions, explains them in plain English and lists the next run times. No dependencies.
+
+```text
+$ cronnext "0 9 * * mon-fri" -n 3
+At 09:00 on Monday through Friday
+  Thu 2026-12-10 09:00
+  Fri 2026-12-11 09:00
+  Mon 2026-12-14 09:00
+
+$ cronnext "0 0 29 2 *" -n 2
+At 00:00 on day 29 of the month in February
+  Tue 2028-02-29 00:00
+  Sun 2032-02-29 00:00
+```
+
+## Supported syntax
+
+| Field | Values | |
+| --- | --- | --- |
+| minute | 0–59 | |
+| hour | 0–23 | |
+| day of month | 1–31 | |
+| month | 1–12 or `jan`–`dec` | |
+| day of week | 0–7 or `sun`–`sat` | 0 and 7 are Sunday |
+
+Each field accepts `*`, lists `1,15`, ranges `9-17`, steps `*/15`, `9-17/2`, `5/20`, and the
+macros `@yearly @monthly @weekly @daily @hourly`.
+
+When **both** day-of-month and day-of-week are restricted, a day matches if **either** does —
+the classic Vixie cron behaviour that surprises people (`0 0 13 * fri` is "every 13th and every
+Friday", not "Friday the 13th").
+
+## Library
+
+```python
+from datetime import datetime
+from cronnext import Cron, next_runs, matches, describe
+
+cron = Cron.parse("*/15 9-17 * * mon-fri")
+describe(cron)                       # 'Every 15 minutes ... on Monday through Friday'
+list(next_runs(cron, datetime.now(), 4))
+matches(cron, datetime(2026, 12, 10, 9, 45))   # True
+```
+
+Timezone-aware start times keep their `tzinfo`; times are computed on the wall clock.
+Impossible schedules such as `0 0 31 4 *` (April 31st) return no runs instead of looping forever.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+## License
+
+MIT
