@@ -22,6 +22,41 @@ At 00:00 on day 29 of the month in February
   Sun 2032-02-29 00:00
 ```
 
+## Time zones and DST
+
+Pass `--tz` with any IANA zone name. Times are matched on that zone's wall clock, and DST is
+handled the way you would expect a scheduler to: a time that does not exist because clocks jump
+forward is skipped, and a time that happens twice when clocks go back is reported once.
+
+```text
+$ cronnext "30 2 * * *" -n 3 --tz Europe/Berlin --from 2026-03-28T12:00
+At 02:30
+  Mon 2026-03-30 02:30 CEST
+  Tue 2026-03-31 02:30 CEST
+  Wed 2026-04-01 02:30 CEST
+```
+
+(There is no 02:30 in Berlin on 29 March 2026.) A naive `--from` is read in `--tz`; one with an
+offset is converted into it. On Windows, install the time zone data with `pip install "cronnext[tz]"`.
+
+## JSON output
+
+```text
+$ cronnext "0 9 * * mon-fri" -n 2 --tz America/New_York --from 2026-12-10T10:00 -f json
+{
+  "expression": "0 9 * * mon-fri",
+  "description": "At 09:00 on Monday through Friday",
+  "timezone": "America/New_York",
+  "runs": [
+    "2026-12-11T09:00:00-05:00",
+    "2026-12-14T09:00:00-05:00"
+  ]
+}
+```
+
+Exit codes: `0` ok, `1` the schedule never runs (e.g. `0 0 31 4 *`), `2` invalid expression,
+time or zone.
+
 ## Supported syntax
 
 | Field | Values | |
