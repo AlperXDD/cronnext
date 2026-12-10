@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cronnext"
-version = "0.1.0"
+version = "0.2.0"
 description = "Parse cron expressions, list the next run times and explain them in plain English."
 readme = "README.md"
 license = { text = "MIT" }
@@ -12,7 +12,8 @@ requires-python = ">=3.10"
 authors = [{ name = "AlperXDD" }]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+tz = ["tzdata; sys_platform == 'win32'"]
+dev = ["pytest>=8", "tzdata"]
 
 [project.scripts]
 cronnext = "cronnext.cli:main"
