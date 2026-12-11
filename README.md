@@ -83,6 +83,25 @@ Mon 2026-12-14 00:00  0 0 1 * MON  /usr/local/bin/invoice
 It also warns when day 29/30/31 is skipped in shorter months, and when Feb 29 makes a job run
 once every four years. `lint(Cron.parse(...))` returns the same warnings in Python.
 
+## Syntax from other schedulers
+
+Expressions copied from Quartz, Spring, AWS or Go cron look almost right and fail on a real
+crontab. Instead of a bare "invalid value", cronnext says what the syntax is and what to write:
+
+```text
+$ cronnext "0 0 9 * * ?"
+cronnext: expected 5 fields, got 6: standard cron has no seconds field (Quartz/Spring syntax?); drop the first one
+$ cronnext "0 9 * * fri-sun"
+cronnext: range fri-sun in day of week field is backwards (Sunday is 0 here; write 5-7)
+$ cronnext "@dialy"
+cronnext: unknown macro '@dialy'; did you mean @daily?
+$ cronnext "0 9 L * *"
+cronnext: 'L' in the day of month field is a Quartz extension (L, W, #) that standard cron doesn't support
+```
+
+The same messages show up per line with `-c`, so a pasted Quartz schedule in a crontab is caught
+before cron silently ignores the line.
+
 ## Did it run? `--prev`
 
 `--prev` lists the most recent past run times instead, for an expression or a whole crontab:

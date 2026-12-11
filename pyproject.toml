@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cronnext"
-version = "0.4.0"
+version = "0.5.0"
 description = "Parse cron expressions, list the next run times and explain them in plain English."
 readme = "README.md"
 license = { text = "MIT" }
