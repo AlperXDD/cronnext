@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-12
+
+### Added
+- Warnings for valid-but-suspicious expressions, on stderr and as `warnings` in JSON:
+  `* 3 * * *` (every minute for an hour), day-of-month and day-of-week both set (cron ORs
+  them), day 29/30/31 skipped in short months, Feb 29, and `*/7`-style steps that leave an
+  uneven gap at the wrap. Crontab warnings carry line numbers.
+- `--strict`: exit 1 when anything gets a warning.
+- `lint()` in the library.
+
+### Fixed
+- Descriptions for minute lists inside hour ranges were unreadable: `* 3 * * *` listed all 60
+  minutes "past hours 3"; it is now "Every minute from 03:00-03:59".
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

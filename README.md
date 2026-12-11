@@ -59,6 +59,30 @@ at reboot             @reboot           /opt/app/start.sh
 `--system` reads `/etc/crontab`-style lines with a user column, and `MAILTO=`-style variables
 and comments are skipped.
 
+## Catching the classic mistakes
+
+Some expressions are valid but rarely what anyone meant. cronnext prints a warning on stderr
+(and a `warnings` list in JSON); `--strict` turns warnings into exit code `1`, so a crontab in
+a repository can be checked in CI:
+
+```text
+$ cronnext "* 3 * * *" -n 2
+warning: runs every minute from 03:00 to 03:59 (60 times a day); for once at 03:00 use '0 3 * * *'
+Every minute from 03:00-03:59
+  Sat 2026-12-12 03:00
+  Sat 2026-12-12 03:01
+$ cronnext -c jobs.cron --strict
+jobs.cron:2: warning: day of month and day of week are both set, so it runs when EITHER matches (cron ORs them), not only when both do
+jobs.cron:3: warning: */7 in the minute field doesn't divide 60: the gap from 56 back to 0 is 4, not 7
+next run              schedule     command
+Sat 2026-12-12 00:07  */7 * * * *  /usr/local/bin/poll
+Sat 2026-12-12 04:00  0 4 * * *    /usr/local/bin/backup
+Mon 2026-12-14 00:00  0 0 1 * MON  /usr/local/bin/invoice
+```
+
+It also warns when day 29/30/31 is skipped in shorter months, and when Feb 29 makes a job run
+once every four years. `lint(Cron.parse(...))` returns the same warnings in Python.
+
 ## Did it run? `--prev`
 
 `--prev` lists the most recent past run times instead, for an expression or a whole crontab:
