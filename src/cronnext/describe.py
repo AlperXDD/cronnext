@@ -58,7 +58,38 @@ def _named(values: frozenset[int], names: list[str], offset: int) -> str:
     return _join(parts)
 
 
+def _compact(values: frozenset[int]) -> str:
+    return _join([str(a) if a == b else f"{a}-{b}" for a, b in _ranges(values)])
+
+
+def _minutes(mins: frozenset[int]) -> str:
+    if len(mins) == 60:
+        return "every minute"
+    step = _step(mins, 0, 59)
+    if step and step > 1:
+        return f"every {step} minutes"
+    return f"at minutes {_compact(mins)}"
+
+
+def _hours(hours: frozenset[int]) -> str:
+    step = _step(hours, 0, 23)
+    if step and step > 1 and len(hours) > 1:
+        return f"during hours {_compact(hours)}"
+    spans = [f"{a:02d}:00-{b:02d}:59" for a, b in _ranges(hours)]
+    return "from " + _join(spans)
+
+
 def describe(cron: Cron) -> str:
+    """
+    >>> describe(Cron.parse("* 3 * * *"))
+    'Every minute from 03:00-03:59'
+    >>> describe(Cron.parse("*/15 9-17 * * mon-fri"))
+    'Every 15 minutes from 09:00-17:59 on Monday through Friday'
+    >>> describe(Cron.parse("*/10 */6 * * *"))
+    'Every 10 minutes during hours 0, 6, 12 and 18'
+    >>> describe(Cron.parse("0-4,30 8,20 * * *"))
+    'At minutes 0-4 and 30 from 08:00-08:59 and 20:00-20:59'
+    """
     mins, hours = cron.minutes, cron.hours
     if len(mins) == 60 and len(hours) == 24:
         time = "every minute"
@@ -74,9 +105,7 @@ def describe(cron: Cron) -> str:
         (m,) = mins
         time = f"at minute {m} every {s} hours"
     else:
-        minute_list = _join([str(x) for x in sorted(mins)])
-        hour_list = _join([str(h) for h in sorted(hours)])
-        time = f"at minutes {minute_list} past hours {hour_list}"
+        time = f"{_minutes(mins)} {_hours(hours)}"
 
     day_parts = []
     if cron.day_restricted:
