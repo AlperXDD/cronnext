@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-11
+
+### Added
+- `-c/--crontab FILE|-` lists every job of a crontab by its next run, on one clock, and reports
+  broken lines with line numbers (exit code 2). `CRON_TZ=` lines are honoured, `--system` reads
+  `/etc/crontab` lines with a user column, `@reboot` jobs are listed last.
+- `--prev` shows the most recent past runs; `prev_runs()` in the library.
+- `parse_crontab()` and `Job` for library use; JSON output includes `direction`.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

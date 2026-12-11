@@ -39,6 +39,38 @@ At 02:30
 (There is no 02:30 in Berlin on 29 March 2026.) A naive `--from` is read in `--tz`; one with an
 offset is converted into it. On Windows, install the time zone data with `pip install "cronnext[tz]"`.
 
+## A whole crontab
+
+`-c FILE` (or `-c -` for stdin) reads a crontab and lists what runs next, soonest first, all on
+one clock. Broken lines are reported with their line number and make the exit code `2`, so it
+doubles as a crontab linter in CI:
+
+```text
+$ crontab -l | cronnext -c - --tz Europe/Istanbul
+-:8: hour value 25 out of range 0-23: 0 25 * * * /opt/app/cleanup.sh
+next run              schedule          command
+Fri 2026-12-11 12:30  */15 * * * *      /opt/app/sync.sh --quiet
+Fri 2026-12-11 17:30  30 9 * * mon-fri  /opt/app/report.sh
+Sat 2026-12-12 03:00  0 3 * * *         /opt/app/backup.sh
+at reboot             @reboot           /opt/app/start.sh
+```
+
+`CRON_TZ=` lines apply to the jobs below them (the report above runs at 09:30 New York time),
+`--system` reads `/etc/crontab`-style lines with a user column, and `MAILTO=`-style variables
+and comments are skipped.
+
+## Did it run? `--prev`
+
+`--prev` lists the most recent past run times instead, for an expression or a whole crontab:
+
+```text
+$ cronnext "0 3 * * *" --prev -n 3
+At 03:00
+  Fri 2026-12-11 03:00
+  Thu 2026-12-10 03:00
+  Wed 2026-12-09 03:00
+```
+
 ## JSON output
 
 ```text
