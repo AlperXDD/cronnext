@@ -64,3 +64,32 @@ def next_runs(cron: Cron, start: datetime, count: int = 1) -> Iterator[datetime]
 
 def next_run(cron: Cron, start: datetime) -> datetime | None:
     return next(next_runs(cron, start, 1), None)
+
+
+def prev_runs(cron: Cron, start: datetime, count: int = 1) -> Iterator[datetime]:
+    """Yield up to `count` run times strictly before `start`, newest first.
+
+    Same wall-clock and DST rules as `next_runs`; handy for "did the 03:00 job run?".
+    """
+    current = start.replace(second=0, microsecond=0)
+    if current == start:
+        current -= timedelta(minutes=1)
+    limit = start - timedelta(days=366 * MAX_YEARS)
+    hours = sorted(cron.hours, reverse=True)
+    minutes = sorted(cron.minutes, reverse=True)
+    produced = 0
+    day = current.date()
+    while produced < count:
+        if datetime.combine(day, datetime.max.time(), start.tzinfo) < limit:
+            return
+        if day_matches(cron, day):
+            for h in hours:
+                for m in minutes:
+                    candidate = datetime(day.year, day.month, day.day, h, m, tzinfo=start.tzinfo)
+                    if candidate > current or not exists(candidate):
+                        continue
+                    yield candidate
+                    produced += 1
+                    if produced >= count:
+                        return
+        day -= timedelta(days=1)
