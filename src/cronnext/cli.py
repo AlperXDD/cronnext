@@ -14,6 +14,7 @@ from . import __version__
 from .crontab import Job, parse_crontab
 from .describe import describe
 from .expr import Cron, CronError
+from .lint import lint
 from .schedule import next_runs, prev_runs
 
 
@@ -37,6 +38,9 @@ def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
     p.add_argument(
         "-f", "--format", choices=("text", "json"), default="text", help="output format (default: text)"
     )
+    p.add_argument(
+        "--strict", action="store_true", help="exit 1 when an expression gets a warning (for CI checks)"
+    )
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     args = p.parse_args(argv)
     if (args.expression is None) == (args.crontab is None):
@@ -54,25 +58,30 @@ def main(argv: Sequence[str] | None = None, out: TextIO | None = None) -> int:
 
     search = prev_runs if args.prev else next_runs
     runs = list(search(cron, start, args.count))
+    warnings = lint(cron)
+    warned = 1 if args.strict and warnings else 0
     if args.format == "json":
         payload = {
             "expression": args.expression,
             "description": describe(cron),
+            "warnings": warnings,
             "timezone": args.tz,
             "direction": "previous" if args.prev else "next",
             "runs": [when.isoformat() for when in runs],
         }
         print(json.dumps(payload, indent=2), file=out)
-        return 0 if runs else 1
+        return warned if runs else 1
 
     print(describe(cron), file=out)
+    for warning in warnings:
+        print(f"warning: {warning}", file=sys.stderr)
     if not runs:
         print("never runs", file=out)
         return 1
     fmt = "%a %Y-%m-%d %H:%M %Z" if zone else "%a %Y-%m-%d %H:%M"
     for when in runs:
         print(f"  {when.strftime(fmt)}", file=out)
-    return 0
+    return warned
 
 
 def _crontab(args: argparse.Namespace, start: datetime, out: TextIO) -> int:
@@ -84,6 +93,12 @@ def _crontab(args: argparse.Namespace, start: datetime, out: TextIO) -> int:
     jobs, errors = parse_crontab(text, system=args.system)
     for err in errors:
         print(f"{args.crontab}:{err.lineno}: {err.message}: {err.line.strip()}", file=sys.stderr)
+
+    warning_count = 0
+    for job in jobs:
+        for warning in lint(job.cron) if job.cron is not None else []:
+            warning_count += 1
+            print(f"{args.crontab}:{job.lineno}: warning: {warning}", file=sys.stderr)
 
     search = prev_runs if args.prev else next_runs
     rows: list[tuple[datetime | None, Job]] = []
@@ -115,6 +130,7 @@ def _crontab(args: argparse.Namespace, start: datetime, out: TextIO) -> int:
                     "user": job.user,
                     "timezone": job.timezone,
                     "description": describe(job.cron) if job.cron else "at reboot",
+                    "warnings": lint(job.cron) if job.cron else [],
                     key: when.isoformat() if when else None,
                 }
                 for when, job in rows
@@ -122,7 +138,7 @@ def _crontab(args: argparse.Namespace, start: datetime, out: TextIO) -> int:
             "errors": [{"line": e.lineno, "message": e.message} for e in errors],
         }
         print(json.dumps(payload, indent=2), file=out)
-        return 2 if errors else 0
+        return 2 if errors else (1 if args.strict and warning_count else 0)
 
     table = []
     for when, job in rows:
@@ -131,14 +147,14 @@ def _crontab(args: argparse.Namespace, start: datetime, out: TextIO) -> int:
         table.append((label, job.schedule, who + job.command))
     if not table:
         print("no jobs", file=out)
-        return 2 if errors else 0
+        return 2 if errors else (1 if args.strict and warning_count else 0)
     w1 = max(len(r[0]) for r in [*table, ("last run", "", "")])
     w2 = max(len(r[1]) for r in [*table, ("", "schedule", "")])
     heading = "last run" if args.prev else "next run"
     print(f"{heading:<{w1}}  {'schedule':<{w2}}  command", file=out)
     for label, schedule, command in table:
         print(f"{label:<{w1}}  {schedule:<{w2}}  {command}", file=out)
-    return 2 if errors else 0
+    return 2 if errors else (1 if args.strict and warning_count else 0)
 
 
 def _zone(name: str | None) -> tzinfo | None:
